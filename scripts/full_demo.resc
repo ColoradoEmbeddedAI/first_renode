@@ -1,0 +1,26 @@
+# Phase 2: scripted equivalent of Phases 1a + 1b combined.
+# This is the "flash the board and watch the serial monitor" experience,
+# fully automated into one script.
+
+# Create a fresh machine
+mach create
+
+# Load the STM32F4 Discovery platform with the SysTick-frequency fix
+# (16 MHz HSI, matching the firmware's assumption) and the added CCM RAM region
+machine LoadPlatformDescription @platforms/stm32f4_discovery_full.repl
+
+# Enable NOISY-level logging on the user LED so toggles print to the console
+# (Phase 1a equivalent -- visible LED blinking without any UART)
+logLevel -1 sysbus.gpioPortD.UserLED
+
+# Load the firmware ELF (debug symbols + .text/.data sections)
+sysbus LoadELF @build/firmware.elf
+
+# Bridge USART2 to a TCP server socket on port 3456 so an external program
+# (nc, telnet, picocom) can connect like a real serial port (Phase 1b equivalent)
+emulation CreateServerSocketTerminal 3456 "uart_term" false
+connector Connect sysbus.usart2 uart_term
+
+# Begin emulation -- the Monitor stays interactive after this; LED logs will
+# scroll immediately, and the UART bridge is ready for `nc localhost 3456`
+start

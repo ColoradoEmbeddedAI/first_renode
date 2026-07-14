@@ -1,0 +1,25 @@
+# Phase 3: scripted setup for GDB debugging.
+# Sets up the machine, bridges UART like Phase 1b, and starts the GDB server,
+# then leaves the Monitor interactively open so you can attach GDB from
+# another terminal.
+
+# Create a fresh machine
+mach create
+
+# Load the STM32F4 Discovery platform with the SysTick-frequency fix
+# (16 MHz HSI, matching the firmware's assumption) and the added CCM RAM region
+machine LoadPlatformDescription @platforms/stm32f4_discovery_full.repl
+
+# Load the firmware ELF (debug symbols + .text/.data sections)
+sysbus LoadELF @build/firmware.elf
+
+# Bridge USART2 to a TCP server socket on port 3456 so an external program
+# (nc, telnet, picocom) can connect like a real serial port (Phase 1b
+# equivalent) -- lets you watch boot banner / blink / rate output alongside
+# GDB debugging
+emulation CreateServerSocketTerminal 3456 "uart_term" false
+connector Connect sysbus.usart2 uart_term
+
+# Start the GDB server on port 3333 -- the CPU stays halted until GDB
+# connects and issues a run/continue; no `start` needed here
+machine StartGdbServer 3333
