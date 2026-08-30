@@ -411,3 +411,62 @@ renode-test tests/test_blink.robot tests/test_uart_tx.robot tests/test_uart_rx.r
 
 Same output shape as above, just one more `+++++ Starting test` / `Finished test` pair per test
 case across all three files (5 total). Expect `Tests finished successfully :)` at the end.
+
+## Uninstalling Renode
+
+Installed the way this README describes, Renode lives entirely in your home directory — no
+system-wide files, no launch agents, no `sudo` was ever used, so there's nothing privileged to
+undo. Remove it in these steps:
+
+**1. The install directory** — emulator, venv, and the downloaded archive, all under one path:
+
+```
+rm -rf ~/renode_portable
+```
+
+**2. The `PATH` entry** you added during install:
+
+- **macOS:** delete the `export PATH="$HOME/renode_portable/Renode.app/Contents/MacOS:$PATH"`
+  line from `~/.zshrc`.
+- **Linux:** delete whatever line you added pointing Renode into `PATH` (if any).
+
+**3. Renode's config, Monitor history, and on-demand binary cache** — created on first run,
+*outside* `~/renode_portable`:
+
+| Path | OS | What it holds |
+|------|-----|---------------|
+| `~/Library/Application Support/renode/` | macOS | `config`, Monitor `history`, `cached_binaries/` (blobs Renode fetches as needed) |
+| `~/.config/renode/` | Linux | same `config` + `history` (honors `$XDG_CONFIG_HOME`) |
+| `~/.net/renode/` | macOS, and Linux if `renode` is a self-contained binary | ~160 MB — the bundled .NET runtime the portable `renode` unpacks on first launch |
+
+```
+# macOS
+rm -rf ~/Library/Application\ Support/renode ~/.net/renode
+# Linux
+rm -rf ~/.config/renode
+[ -d ~/.net/renode ] && rm -rf ~/.net/renode
+```
+
+`~/.net/` can also hold extraction caches for other .NET single-file apps — only remove its
+`renode` subdirectory, never the whole `~/.net`.
+
+**4. Test artifacts in this repo** (all `.gitignore`d — safe to delete anytime):
+
+```
+rm -rf robot_output.xml log.html report.html logs/ snapshots/
+```
+
+**If you used Homebrew instead** (the Intel-Mac fallback in [Installation](#macos)):
+
+```
+brew uninstall renode        # or renode-nightly
+brew untap renode/tap
+```
+
+Homebrew keeps its own bundled Python venv inside the formula's prefix, so `brew uninstall`
+takes that with it — there's no separate `renode-venv` to clean up in that case.
+
+**Optional Linux GTK/X11 packages** — if you ran the guide's `apt` dependency list and want
+them gone, `apt remove` only the ones nothing else needs (`policykit-1`, `libgtk2.0-0t64` /
+`gtk-sharp3`, `screen`, `uml-utilities`). Leave `libc6-dev` / `libicu-dev` / `python3` — other
+things almost certainly depend on them.
