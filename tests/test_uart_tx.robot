@@ -1,7 +1,7 @@
 *** Variables ***
 ${UART}     sysbus.usart2
-${ELF}      @/home/erke9581/stm32f4discovery_misc_projects/first_renode/build/firmware.elf
-${REPL}     @/home/erke9581/stm32f4discovery_misc_projects/first_renode/platforms/stm32f4_discovery_full.repl
+${ELF}      @${CURDIR}/../build/firmware.elf
+${REPL}     @${CURDIR}/../platforms/stm32f4_discovery_full.repl
 
 *** Test Cases ***
 Boot Banner Is Printed

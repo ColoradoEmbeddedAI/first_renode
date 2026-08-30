@@ -8,7 +8,8 @@ integration works and walks through what each test actually checks.
 ## How Robot Framework fits in here
 
 These `.robot` files aren't run with plain `robot` — they're run with Renode's own
-`renode-test` wrapper (`~/renode_portable/renode-test`), which:
+`renode-test` wrapper (installed alongside `renode`; see the main README's Installation section),
+which:
 
 1. Starts a Renode instance (or reuses one already running) and exposes it to Robot Framework as
    a "remote library" over a local port. That's why none of these files have a `*** Settings ***`

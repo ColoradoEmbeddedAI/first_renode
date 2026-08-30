@@ -1,8 +1,8 @@
 *** Test Cases ***
 LED Should Blink At One Hertz
     Execute Command              mach create
-    Execute Command              machine LoadPlatformDescription @/home/erke9581/stm32f4discovery_misc_projects/first_renode/platforms/stm32f4_discovery_full.repl
-    Execute Command              sysbus LoadELF @/home/erke9581/stm32f4discovery_misc_projects/first_renode/build/firmware.elf
+    Execute Command              machine LoadPlatformDescription @${CURDIR}/../platforms/stm32f4_discovery_full.repl
+    Execute Command              sysbus LoadELF @${CURDIR}/../build/firmware.elf
 
     Create LED Tester            sysbus.gpioPortD.UserLED   defaultTimeout=2
 

@@ -8,12 +8,17 @@ is no source code or Makefile here, only Renode assets that load and drive that 
 
 ## Installation
 
+Renode supports both Linux and macOS. Follow the subsection for your OS below — each one lands
+Renode in `~/renode_portable`, the path every command in this README assumes — then do the shared
+[Robot Framework prerequisites](#robot-framework-prerequisites).
+
+### Linux
+
 Follow the "Using the Linux portable release" instructions from
 [Renode's own installation guide](https://github.com/renode/renode#installation), grabbing a
 **stable, numbered release** (this project assumes v1.16.1, matching what's referenced throughout
 this README) from the [Releases page](https://github.com/renode/renode/releases) instead of the
-guide's nightly-build example. Extract it into `~/renode_portable` — that's the path every command
-in this README assumes:
+guide's nightly-build example. Extract it into `~/renode_portable`:
 
 ```
 mkdir ~/renode_portable
@@ -37,17 +42,72 @@ actually installed on this machine — everything above still worked. Treat them
 you want the GUI Monitor window; if you're staying console-only, you likely don't need to chase
 down the 24.04 equivalents at all.
 
+### macOS
+
+Renode ships the Mac build as a `Renode.app` bundle inside a `.dmg` rather than a flat tarball, so
+there's one extra unwrap step — but the bundle is relocatable and self-contained, and
+`~/renode_portable` still works as the install target.
+
+Grab the **portable, dotnet-bundled** dmg from the same
+[Releases page](https://github.com/renode/renode/releases) (v1.16.1, to match the rest of this
+README). Only **Apple Silicon** has a v1.16.1 portable build — Intel Macs, see the note at the end
+of this section:
+
+```
+mkdir ~/renode_portable
+cd ~/renode_portable
+curl -LO https://github.com/renode/renode/releases/download/v1.16.1/renode-1.16.1-dotnet.osx-arm64-portable.dmg
+hdiutil attach renode-1.16.1-dotnet.osx-arm64-portable.dmg      # mounts at /Volumes/Renode_1.16.1 (path is echoed)
+cp -R "/Volumes/Renode_1.16.1/Renode.app" ~/renode_portable/
+hdiutil detach "/Volumes/Renode_1.16.1"
+chmod -R u+w ~/renode_portable/Renode.app                       # cp -R kept the dmg's read-only mode
+xattr -dr com.apple.quarantine ~/renode_portable/Renode.app     # clear Gatekeeper quarantine
+```
+
+(If you skip the `chmod`, `xattr` fails with `Permission denied` on the bundled `.dylib`s.)
+
+The bundle keeps `renode` and `renode-test` under `Renode.app/Contents/MacOS/`. Put that directory
+on your `PATH` so every bare `renode` / `renode-test` command in the rest of this README works
+exactly as written for Linux:
+
+```
+echo 'export PATH="$HOME/renode_portable/Renode.app/Contents/MacOS:$PATH"' >> ~/.zshrc
+exec zsh
+```
+
+`renode` is a self-contained binary carrying its own bundled .NET runtime — like the Linux
+portable release, there's no system-wide `dotnet` to install. Confirm with:
+
+```
+renode --version
+```
+
+**GUI dependencies:** none. Every workflow in this README runs `--console`/`--disable-xwt` (no GUI
+window), so you don't need XQuartz or any GTK packages — same console-only story as the Linux
+notes above.
+
+**Command-line tools:** the `python3` used for the venv below (and `git`) come from
+`xcode-select --install` if you don't already have them.
+
+**Intel Macs:** v1.16.1 has no `osx-x64` portable build. Either `brew install renode/tap/renode`
+(installs into a Homebrew-managed prefix, not `~/renode_portable`, and tracks whatever version the
+formula pins) or download a nightly `renode-latest.osx-x64-portable.dmg` from
+[builds.renode.io](https://builds.renode.io) and accept a version skew from the v1.16.1 this
+README assumes.
+
 ### Robot Framework prerequisites
 
 The guide's [Additional Prerequisites](https://github.com/renode/renode#additional-prerequisites)
 section says to `pip install` Robot Framework's dependencies directly. Do that inside a virtual
-environment instead of on the host Python — created once, from inside `~/renode_portable`:
+environment instead of on the host Python — created once, from inside `~/renode_portable`. The
+guide points at Renode's `tests/requirements.txt`, but the only two packages that file pulls in
+that `renode-test` and the tests here actually need are `robotframework` and `psutil`:
 
 ```
 cd ~/renode_portable
 python3 -m venv renode-venv
 source renode-venv/bin/activate
-python3 -m pip install -r tests/requirements.txt
+python3 -m pip install robotframework psutil
 ```
 
 This is the `renode-venv` referenced throughout this README (e.g. Phase 4's `PATH=
@@ -161,15 +221,19 @@ Bridge USART2 to a TCP socket so any terminal program can talk to it like a real
 (machine-0) start
 ```
 
-**Terminal 2** — connect with `nc` or `telnet` directly:
+**Terminal 2** — pick **one** of the following to attach to the socket. They're alternatives, not
+steps; `nc` is the simplest.
+
+*Option A — `nc` (or `telnet`), dials the TCP socket directly:*
 
 ```
 $ nc localhost 3456
 ```
 
-**picocom** can't dial a TCP socket directly — it only accepts a TTY device path (`picocom
-[options] <tty port device>`). Bridge the socket to a PTY with `socat` (`sudo apt install socat`
-if not already present) first:
+*Option B — `picocom`, if you'd rather use a real serial terminal.* It can't dial a TCP socket —
+it only accepts a TTY device path (`picocom [options] <tty port device>`) — so bridge the socket
+to a PTY with `socat` first (`brew install socat picocom` on macOS, `sudo apt install socat
+picocom` on Debian/Ubuntu):
 
 ```
 $ socat -d -d pty,raw,echo=0,link=/tmp/uart_pty tcp:localhost:3456 &
@@ -251,6 +315,7 @@ Terminal 2 below.
 
 ```
 $ gdb-multiarch build/firmware.elf
+# arm-none-eabi-gdb build/firmware.elf # on macos
 (gdb) target remote :3333
 (gdb) break main
 (gdb) continue
@@ -295,6 +360,8 @@ Before running the whole suite, run just `test_blink.robot` as a quick smoke tes
 ```bash
 renode-test tests/test_blink.robot
 ```
+
+If you get an error about some module not found, run the suggested pip command to install that module within the virtual environment (which, you're already in).
 
 ```
 Preparing suites
