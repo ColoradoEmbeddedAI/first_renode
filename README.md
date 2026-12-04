@@ -1,3 +1,5 @@
+Requires setup 1B (setup v2)
+
 # first_renode
 
 Renode-based emulation and testing of the STM32F407VG blink+UART firmware from
@@ -8,116 +10,14 @@ is no source code or Makefile here, only Renode assets that load and drive that 
 
 ## Installation
 
-Renode supports both Linux and macOS. Follow the subsection for your OS below — each one lands
-Renode in `~/renode_portable`, the path every command in this README assumes — then do the shared
-[Robot Framework prerequisites](#robot-framework-prerequisites).
-
-### Linux
-
-Follow the "Using the Linux portable release" instructions from
-[Renode's own installation guide](https://github.com/renode/renode#installation), grabbing a
-**stable, numbered release** (this project assumes v1.16.1, matching what's referenced throughout
-this README) from the [Releases page](https://github.com/renode/renode/releases) instead of the
-guide's nightly-build example. Extract it into `~/renode_portable`:
-
-```
-mkdir ~/renode_portable
-wget https://github.com/renode/renode/releases/download/v1.16.1/renode-1.16.1.linux-portable.tar.gz
-tar xf renode-1.16.1.linux-portable.tar.gz -C ~/renode_portable --strip-components=1
-```
-
-You do still need to install the guide's other dependencies — the portable package embeds its own
-dotnet runtime (confirmed here: `renode --version` reports `runtime: .NET 8.0.12` even though this
-machine has no system-wide `dotnet` command), but the GTK/X11 packages under "Other dependencies
-(Linux only)" are separate from that and the guide only gives an install command for **Ubuntu
-20.04**, not the 24.04 this machine actually runs. Two of the listed packages don't resolve as-is
-on 24.04:
-
-- `libgtk2.0-0` → renamed `libgtk2.0-0t64` (24.04's 64-bit `time_t` transition)
-- `gtk-sharp2` → not packaged at all on 24.04 (only `gtk-sharp3` is available)
-
-In practice, every workflow in this README runs with `--console`/`--disable-xwt` (no GUI window),
-and none of the GTK-dependent packages (`libgtk2.0-0`/`gtk-sharp2`/`screen`/`uml-utilities`) are
-actually installed on this machine — everything above still worked. Treat them as needed only if
-you want the GUI Monitor window; if you're staying console-only, you likely don't need to chase
-down the 24.04 equivalents at all.
-
-### macOS
-
-Renode ships the Mac build as a `Renode.app` bundle inside a `.dmg` rather than a flat tarball, so
-there's one extra unwrap step — but the bundle is relocatable and self-contained, and
-`~/renode_portable` still works as the install target.
-
-Grab the **portable, dotnet-bundled** dmg from the same
-[Releases page](https://github.com/renode/renode/releases) (v1.16.1, to match the rest of this
-README). Only **Apple Silicon** has a v1.16.1 portable build — Intel Macs, see the note at the end
-of this section:
-
-```
-mkdir ~/renode_portable
-cd ~/renode_portable
-curl -LO https://github.com/renode/renode/releases/download/v1.16.1/renode-1.16.1-dotnet.osx-arm64-portable.dmg
-hdiutil attach renode-1.16.1-dotnet.osx-arm64-portable.dmg      # mounts at /Volumes/Renode_1.16.1 (path is echoed)
-cp -R "/Volumes/Renode_1.16.1/Renode.app" ~/renode_portable/
-hdiutil detach "/Volumes/Renode_1.16.1"
-chmod -R u+w ~/renode_portable/Renode.app                       # cp -R kept the dmg's read-only mode
-xattr -dr com.apple.quarantine ~/renode_portable/Renode.app     # clear Gatekeeper quarantine
-```
-
-(If you skip the `chmod`, `xattr` fails with `Permission denied` on the bundled `.dylib`s.)
-
-The bundle keeps `renode` and `renode-test` under `Renode.app/Contents/MacOS/`. Put that directory
-on your `PATH` so every bare `renode` / `renode-test` command in the rest of this README works
-exactly as written for Linux:
-
-```
-echo 'export PATH="$HOME/renode_portable/Renode.app/Contents/MacOS:$PATH"' >> ~/.zshrc
-exec zsh
-```
-
-`renode` is a self-contained binary carrying its own bundled .NET runtime — like the Linux
-portable release, there's no system-wide `dotnet` to install. Confirm with:
-
-```
-renode --version
-```
-
-**GUI dependencies:** none. Every workflow in this README runs `--console`/`--disable-xwt` (no GUI
-window), so you don't need XQuartz or any GTK packages — same console-only story as the Linux
-notes above.
-
-**Command-line tools:** the `python3` used for the venv below (and `git`) come from
-`xcode-select --install` if you don't already have them.
-
-**Intel Macs:** v1.16.1 has no `osx-x64` portable build. Either `brew install renode/tap/renode`
-(installs into a Homebrew-managed prefix, not `~/renode_portable`, and tracks whatever version the
-formula pins) or download a nightly `renode-latest.osx-x64-portable.dmg` from
-[builds.renode.io](https://builds.renode.io) and accept a version skew from the v1.16.1 this
-README assumes.
-
-### Robot Framework prerequisites
-
-The guide's [Additional Prerequisites](https://github.com/renode/renode#additional-prerequisites)
-section says to `pip install` Robot Framework's dependencies directly. Do that inside a virtual
-environment instead of on the host Python — created once, from inside `~/renode_portable`. The
-guide points at Renode's `tests/requirements.txt`, but the only two packages that file pulls in
-that `renode-test` and the tests here actually need are `robotframework` and `psutil`:
-
-```
-cd ~/renode_portable
-python3 -m venv renode-venv
-source renode-venv/bin/activate
-python3 -m pip install robotframework psutil
-```
-
-This is the `renode-venv` referenced throughout this README (e.g. Phase 4's `PATH=
-"~/renode_portable/renode-venv/bin:$PATH"` prefix) — reactivate it (or just prepend its `bin/` to
-`PATH`) in any new shell before running `renode-test`.
+Setup part 1B (ARM toolchain and Renode) installs Renode in
+`~/renode_portable` and a `renode-venv` virtual environment with Robot
+Framework. Every command in this README assumes that layout.
 
 ## No board? Start here.
 
-Every workflow below runs entirely in [Renode](https://renode.io/) (already installed at
-`~/renode_portable/`, v1.16.1.4678) — **no physical STM32F4Discovery board, no ST-LINK, no
+Every workflow below runs entirely in [Renode](https://renode.io/) (installed at
+`~/renode_portable/` by setup part 1B) — **no physical STM32F4Discovery board, no ST-LINK, no
 OpenOCD required.** If you don't have the board, this is your complete substitute development
 loop: build → run → observe → debug → automated-test, all in emulation.
 
@@ -344,7 +244,7 @@ Three separate test files, each exercising a different mechanism:
   UART (valid change, out-of-range value, non-numeric value, unknown command) and asserts the
   firmware responds correctly and keeps running.
 
-First, activate the `renode-venv` set up in [Installation](#installation) — it already has
+First, activate the `renode-venv` from setup part 1B — it already has
 `robotframework`/`psutil` installed; don't `pip install` anything yourself, the system Python is
 externally managed:
 
@@ -414,7 +314,7 @@ case across all three files (5 total). Expect `Tests finished successfully :)` a
 
 ## Uninstalling Renode
 
-Installed the way this README describes, Renode lives entirely in your home directory — no
+Installed the way setup part 1B describes, Renode lives entirely in your home directory — no
 system-wide files, no launch agents, no `sudo` was ever used, so there's nothing privileged to
 undo. Remove it in these steps:
 
@@ -424,7 +324,7 @@ undo. Remove it in these steps:
 rm -rf ~/renode_portable
 ```
 
-**2. The `PATH` entry** you added during install:
+**2. The `PATH` entry** added during setup part 1B:
 
 - **macOS:** delete the `export PATH="$HOME/renode_portable/Renode.app/Contents/MacOS:$PATH"`
   line from `~/.zshrc`.
@@ -456,7 +356,7 @@ rm -rf ~/.config/renode
 rm -rf robot_output.xml log.html report.html logs/ snapshots/
 ```
 
-**If you used Homebrew instead** (the Intel-Mac fallback in [Installation](#macos)):
+**If you used Homebrew instead** (the Intel-Mac fallback in setup part 1B):
 
 ```
 brew uninstall renode        # or renode-nightly
