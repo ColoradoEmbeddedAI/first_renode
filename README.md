@@ -1,4 +1,4 @@
-Requires setup 1B (setup v2)
+Requires setup [1B](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md) ([setup v2](https://github.com/ColoradoEmbeddedAI/setup))
 
 # first_renode
 
@@ -10,7 +10,7 @@ is no source code or Makefile here, only Renode assets that load and drive that 
 
 ## Installation
 
-Setup part 1B (ARM toolchain and Renode) installs Renode in
+Setup part [1B (ARM toolchain and Renode)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md) installs Renode in
 `~/renode_portable` and a `renode-venv` virtual environment with Robot
 Framework. Every command in this README assumes that layout.
 
