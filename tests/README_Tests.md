@@ -45,7 +45,8 @@ Phase 1a gotcha for checking emulated time instead of trusting host wall-clock l
 
 ## `test_blink.robot`
 
-Purpose: verify the LED physically toggles at 1 Hz (2000 ms full period / 1000 ms half-period),
+Purpose: verify the LED physically toggles once per second (1000 ms half-period, 2000 ms full
+period, i.e. a 0.5 Hz blink; "One Hertz" in the test name is the toggle rate),
 checked purely against the GPIO peripheral's state — no UART involved at all.
 
 ```

@@ -14,6 +14,20 @@ Setup part [1B (ARM toolchain and Renode)](https://github.com/ColoradoEmbeddedAI
 `~/renode_portable` and a `renode-venv` virtual environment with Robot
 Framework. Every command in this README assumes that layout.
 
+## Get the firmware
+
+Clone [`first_embedded`](../first_embedded) next to this repo (both in the same parent
+directory) and build its `uart-rxtx` preset as its README describes
+(`cmake --preset stm32-uart-rxtx`, then `cmake --build --preset full`). Then copy the ELF in,
+from this repo's top directory:
+
+```bash
+mkdir -p build && cp ../first_embedded/build/uart-rxtx/firmware.elf build/
+```
+
+`build/` is `.gitignore`d, so a fresh clone doesn't have it. Every phase below loads
+`build/firmware.elf`; repeat the copy whenever you rebuild `first_embedded`.
+
 ## No board? Start here.
 
 Every workflow below runs entirely in [Renode](https://renode.io/) (installed at
@@ -46,7 +60,7 @@ doesn't require reading 1a/1b/2 first.
 
 [`platforms/stm32f4_discovery_full.repl`](platforms/stm32f4_discovery_full.repl) starts from
 Renode's stock `platforms/boards/stm32f4_discovery.repl` (which already has the LED wired to
-GPIOD pin 12, matching this firmware) and adds two fixes:
+GPIOD pin 12, matching this firmware) and adds three fixes:
 
 1. **SysTick frequency.** The stock board uses `systickFrequency: 72000000`, but this firmware
    assumes an undivided 16 MHz HSI SysTick clock (reload=15999 for a 1 ms tick). Left unfixed,
@@ -97,8 +111,8 @@ time-bounded scripted runs used later in Phase 4's tests.
 
 **Gotcha:** the `HH:MM:SS.ffff` prefix on each log line is host wall-clock time, not emulated
 time — `start` doesn't run in lockstep with real time, so don't expect the gaps between LED
-toggle lines to equal the firmware's 2000ms period. To check actual elapsed emulated time, type
-`emulation GetTimeSourceInfo` into the console at any point (even mid-scroll, while log lines are
+toggle lines to equal the firmware's 1000ms half-period (2000ms full blink period). To check
+actual elapsed emulated time, type `emulation GetTimeSourceInfo` into the console at any point (even mid-scroll, while log lines are
 still streaming) — it prints `Elapsed Virtual Time` alongside `Elapsed Host Time`.
 
 **Gotcha:** Ctrl+C does not cleanly pause the emulation. To stop, type directly into the same
@@ -234,7 +248,8 @@ inspect alongside `g_half_period_ms`.
 
 Three separate test files, each exercising a different mechanism:
 
-- [`tests/test_blink.robot`](tests/test_blink.robot) — asserts the LED actually toggles at 1 Hz,
+- [`tests/test_blink.robot`](tests/test_blink.robot) — asserts the LED toggles once per second
+  (the default 2000 ms period, a 0.5 Hz blink; the test name's "One Hertz" is the toggle rate),
   using Renode's `Create LED Tester` / `Assert LED State` keywords directly against the GPIO
   peripheral's state (no UART involved at all).
 - [`tests/test_uart_tx.robot`](tests/test_uart_tx.robot) — asserts the boot banner and blink
@@ -355,16 +370,6 @@ rm -rf ~/.config/renode
 ```
 rm -rf robot_output.xml log.html report.html logs/ snapshots/
 ```
-
-**If you used Homebrew instead** (the Intel-Mac fallback in setup part 1B):
-
-```
-brew uninstall renode        # or renode-nightly
-brew untap renode/tap
-```
-
-Homebrew keeps its own bundled Python venv inside the formula's prefix, so `brew uninstall`
-takes that with it — there's no separate `renode-venv` to clean up in that case.
 
 **Optional Linux GTK/X11 packages** — if you ran the guide's `apt` dependency list and want
 them gone, `apt remove` only the ones nothing else needs (`policykit-1`, `libgtk2.0-0t64` /
