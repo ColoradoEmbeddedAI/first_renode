@@ -343,7 +343,7 @@ rm -rf ~/renode_portable
 
 - **macOS:** delete the `export PATH="$HOME/renode_portable/Renode.app/Contents/MacOS:$PATH"`
   line from `~/.zshrc`.
-- **Linux:** delete whatever line you added pointing Renode into `PATH` (if any).
+- **Linux:** delete the `export PATH="$HOME/renode_portable:$PATH"` line from `~/.bashrc`.
 
 **3. Renode's config, Monitor history, and on-demand binary cache** — created on first run,
 *outside* `~/renode_portable`:
