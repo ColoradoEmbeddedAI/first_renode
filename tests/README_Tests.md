@@ -8,7 +8,7 @@ integration works and walks through what each test actually checks.
 ## How Robot Framework fits in here
 
 These `.robot` files aren't run with plain `robot` — they're run with Renode's own
-`renode-test` wrapper (installed alongside `renode` by setup part 1B, ARM toolchain and Renode),
+`renode-test` wrapper (installed alongside `renode` by [setup part 1B, ARM toolchain and Renode](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md)),
 which:
 
 1. Starts a Renode instance (or reuses one already running) and exposes it to Robot Framework as
